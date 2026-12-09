@@ -32,9 +32,21 @@ see §Direct mode.
 ## Phase 0 — Triage the invocation (before anything else)
 
 **0.1 — Plan or direct?** If `$ARGUMENTS` names a plan (slug or path), or names nothing and
-`~/.claude/plans/` has a recent candidate, this is a plan build: continue to 0.2. If `$ARGUMENTS` is a
+`~/.claude/plans/` has a recent candidate, this is a plan build: continue to 0.1b. If `$ARGUMENTS` is a
 task description rather than a plan reference, and no plan matches it, go to **§Direct mode** — don't
 invent a plan file for a two-file change.
+
+**0.1b — Is it one session of a multi-session plan?**
+
+- **You were dispatched by `/orchestrate`** (your brief says so and names a `*.brief.md` file): read
+  **§Running under /orchestrate** now. The brief file is your whole plan.
+- **The plan is multi-session** (a session index with S-sections, or an overview naming per-build
+  plan files) and the user ran `/build` on it by hand: stop after reading the plan's header and index.
+  Say: *"This is a multi-session plan. Run `/orchestrate <slug>` in an Opus high session; it gives each
+  session's builder only its own slice."* If the user's message explicitly asked for one session by
+  hand ("build S3 here anyway"), honour it: read only the global contract, that session's section,
+  and the exact headings it references. Then continue with that section as the plan.
+- Otherwise continue to 0.2.
 
 **0.2 — Check the tier you're running at.** Read the plan's **§Execution** section (and its handoff
 note) first — before reading the rest of the plan, so you spend nothing if you're the wrong model.
@@ -88,6 +100,29 @@ A2–C entirely; there are no seams to review when one agent wrote everything. S
 
 ---
 
+## Running under /orchestrate
+
+`/orchestrate` runs a multi-session plan by dispatching one `/build` builder per session, as a
+subagent pinned to the session's tier. If that's you:
+
+- **Your plan is the brief file** (`~/.claude/plans/<slug>.<id>.brief.md`). It holds the global
+  contract and your session's section, word for word. Don't open the full plan or other sessions'
+  sections. If something you need is missing, report `BLOCKED` or `FAILED` rather than going to look.
+- **Your plan slug is `<slug>.<id>`**: checkpoint `~/.claude/plans/<slug>.<id>.checkpoint.md`. The
+  side-notes file is the plan's own, `~/.claude/plans/<slug>.notes.md`, as the brief says.
+- **Skip the Phase 0.2 tier check.** You were pinned to the tier the section asks for.
+- **You cannot ask the user anything.** Wherever this skill says to ask or wait for the user (the
+  downgrade offer, the cost line, a wrong plan pick, delegated manual tests, an escalation): decide it
+  yourself if it is purely technical and record it in the commit; otherwise stop and report `BLOCKED`
+  with the question. Post-merge human checks go in the PR's "Not verified" section and don't block.
+- **You may launch Sonnet workers**, as Phase B describes. Workers still may not launch subagents.
+- **Ship exactly as the brief's shipping rule says**, then report in the brief's REPORT BACK shape
+  and nothing longer. The grand orchestrator keeps only that report.
+
+Everything else in this skill applies unchanged.
+
+---
+
 ## Running as a Sonnet orchestrator
 
 You have a plan whose author judged it mechanical. That judgement is only valid while the plan holds.
@@ -133,7 +168,9 @@ afterwards and picks the highest-ROI items for later sessions.
 - **Not a substitute for the plan's Out of scope.** Out of scope holds things deliberately cut from
   *this* feature. Notes hold everything else you happened to see.
 - **Subagents never write to the notes file.** Concurrent writers clobber each other. Subagents
-  report observations in their hand-back, and the orchestrator files them.
+  report observations in their hand-back, and the orchestrator files them. Under `/orchestrate`, the
+  `/build` builder counts as the orchestrator for this rule. Only one builder runs at a time, so it
+  writes to the file; its workers never do.
 - **At the end, sort the entries by ROI** (High → Low). Give the user the path plus the top three
   in one line each. If nothing was noted, say so in one line.
 
@@ -144,8 +181,8 @@ afterwards and picks the highest-ROI items for later sessions.
 ## Phase A — Load the plan, budget it, branch
 
 1. **Locate the plan.** If `$ARGUMENTS` names one (slug or path), use it. Otherwise take the most
-   recently modified `*.md` in `~/.claude/plans/`, skipping `*.checkpoint.md` and `*.notes.md`
-   (those are a plan's companions, never a plan). If you auto-picked, confirm it's the right one —
+   recently modified `*.md` in `~/.claude/plans/`, skipping `*.checkpoint.md`, `*.notes.md`,
+   `*.orchestrate.md` and `*.brief.md` (those are a plan's companions, never a plan). If you auto-picked, confirm it's the right one —
    the wrong plan is the one mistake worth a question.
 
 1b. **Look for a checkpoint before anything else.** If `~/.claude/plans/<plan-slug>.checkpoint.md`
@@ -190,6 +227,12 @@ afterwards and picks the highest-ROI items for later sessions.
 
 5. **Preflight and branch.** Confirm a clean tree on `main`, then create the branch the plan names
    (or a sensible `feat/<slug>`). You own the branch; subagents commit onto it and never push.
+   **One build per checkout.** If another session may be working in this checkout (a forked session
+   resuming an old transcript, a second account, a parallel `/build`), build in a `git worktree`
+   instead. Two orchestrators on one tree commit each other's half-finished files: in one build a
+   deliberately broken guard-proof file landed inside the other's commit. Record the base SHA in the
+   checkpoint, and before every commit run `git log --oneline <base>..HEAD`: a commit that neither
+   you nor your subagents made means someone else is on this tree — stop and tell the user.
 
 ---
 
@@ -441,6 +484,9 @@ The notes file covers everything else the build ran into.
   `/plan`. Never grow a direct build into an undocumented multi-file change.
 - Read the plan in full before acting. It's the source of truth, especially in a fresh session.
 - One feature branch off `main`. Subagents **commit but never push**. Only Phase C pushes and PRs.
+- One build per checkout; a commit on your branch that you didn't make is a stop (Phase A step 5).
+  Prove a guard with the repo's in-memory mutation tool when it has one, never by leaving a broken
+  file on disk where another writer can commit it.
 - Concurrency is bounded by **file exclusivity**, not by a one-at-a-time rule.
 - Freeze the contract before any code, and put it somewhere that outlives the session. Transcribe it
   from the plan; deciding it yourself means the plan has a gap.
@@ -451,7 +497,10 @@ The notes file covers everything else the build ran into.
 - Re-price the plan's task table before delegating: a subagent costs 50–150k tokens regardless of
   task size, so a fully-specified one-or-two-file edit is cheaper to type than to brief. Say the
   re-pricing in the cost line.
-- Subagents **may not spawn subagents**. Put the ban in every brief, verbatim.
+- Subagents **may not spawn subagents**. Put the ban in every brief, verbatim. (A builder that
+  `/orchestrate` dispatched is the one exception: it is this skill's orchestrator, so it may launch
+  workers. Its workers may not.)
+- A multi-session plan is run by `/orchestrate`, not by hand (Phase 0.1b).
 - While a wave runs, do dependency-free work (in-house tasks, docs) rather than idling or polling.
 - Worker model is always Sonnet, pinned via the subagent's `model`; reasoning-effort tier can't be
   pinned and inherits the session default — say so plainly, don't imply "medium".
