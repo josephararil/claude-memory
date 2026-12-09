@@ -26,12 +26,17 @@ Three consequences shape everything below:
    be independently guessed two different ways.
 3. **The orchestrator might be Sonnet.** Most plans don't need an Opus orchestrator, and running one
    anyway is a straight waste. But some plans are only safe under Opus, and a Sonnet orchestrator
-   cannot know which kind it has been handed. **You decide the tier** (§4b below) and write it into
+   cannot know which kind it has been handed. **You decide the tier** (§4 below) and write it into
    the plan. Getting this wrong in the cheap direction produces a build that compiles, reports
    green, and is wrong.
 
 A plan that reads beautifully but leaves a prop shape, a unit, or a registry owner unstated will
 produce a build that compiles and is wrong.
+
+**Work too big for one build becomes a multi-session plan, run by `/orchestrate`.** `/orchestrate`
+reads the plan once and gives each session's builder a brief holding **only the global contract plus
+that session's section**. So every session section must stand on its own next to the global contract
+(§4c, and the multi-session template in the appendix).
 
 ---
 
@@ -60,7 +65,9 @@ afterwards and picks the highest-ROI items for later sessions.
 - **Not a substitute for the plan's Out of scope.** Out of scope holds things deliberately cut from
   *this* feature. Notes hold everything else you happened to see.
 - **Subagents never write to the notes file.** Concurrent writers clobber each other. Subagents
-  report observations in their hand-back, and the orchestrator files them.
+  report observations in their hand-back, and the orchestrator files them. Under `/orchestrate`, the
+  `/build` builder counts as the orchestrator for this rule. Only one builder runs at a time, so it
+  writes to the file; its workers never do.
 - **At the end, sort the entries by ROI** (High → Low). Give the user the path plus the top three
   in one line each. If nothing was noted, say so in one line.
 
@@ -194,10 +201,47 @@ Three rules on top of the table:
 - **Never mark a plan Sonnet-tier to save tokens.** If a trigger fires, it fires. The saving is
   about half of orchestrator cost; the exposure is a green build that's wrong.
 
+### 4b. Decide the effort for an Opus tier
+
+An Opus-tier build also names its effort: **high** or **medium**. `/orchestrate` uses it to pick the
+builder (`opus-high` or `opus-medium`).
+
+- **High** when a slip is invisible until later: a core formula, an invariant whose violation looks
+  correct, a migration, timing or state bugs no test pins.
+- **Medium** when the Opus trigger is seam count or contracts, and the arithmetic is pinned by tests.
+
+### 4c. One session or several?
+
+One build is one branch and one PR. Split the work into **sessions** (S1, S2, …) when any of these
+holds:
+
+- One build would need **more than about six subagents**.
+- Parts can **ship on their own**, and each part leaves `main` working.
+- Parts need **different tiers**. A Sonnet-tier part shouldn't pay for an Opus orchestrator because it
+  shares a plan with an Opus part.
+- Parts have **different due dates or gates**: one must land before a deadline, another is "when
+  wanted" or depends on a check first.
+
+Each session must be a PR that is **safe to merge alone**: tests green, nothing half-wired visible to
+the user. Order the sessions so each one's dependencies come earlier.
+
+A multi-session plan is run by `/orchestrate`, never by hand with `/build <plan> S<N>`. Because each
+builder sees only the global contract plus its own section:
+
+- **Everything shared goes in the global contract**: locked decisions, shipping rules, the
+  generated-artifact policy, invariants, verification common to every session.
+- **Each session section is complete with the global contract and nothing else.** Where a session
+  builds on another's output ("fixture R from S1", "on top of S1's patch"), name that piece by its
+  exact heading, so `/orchestrate` can copy it into the brief. Never write "see S1" for something the
+  builder needs.
+- **Anchors in a file several sessions touch are symbols and strings, never line numbers.** Earlier
+  sessions will have moved the lines.
+
 ### 5. Write the plan
 
-To `~/.claude/plans/<short-slug>.md`, using the template in the appendix. Every section there exists
-because its absence broke a real build. Then do step 6 before you hand it over.
+To `~/.claude/plans/<short-slug>.md`, using the template in the appendix: the single-build template
+for one session, the multi-session template otherwise. One file either way. Every section there
+exists because its absence broke a real build. Then do step 6 before you hand it over.
 
 ### 6. Run a consistency pass — the plan is a spec, and specs contradict themselves
 
@@ -213,10 +257,26 @@ particular:
 - **§Execution vs. §Tasks and §Verification** — a Sonnet tier alongside an [OPUS] task, a migration,
   three concurrent agents, or a cross-task contract is a contradiction. Resolve it toward Opus.
 
+For a multi-session plan, also check:
+
+- **Session index vs. sections**: same ids, titles, tiers, dependencies and gates in both.
+- **Dependencies point backwards only.** No session depends on a later one.
+- **Each section stands alone.** Read one section next to the global contract only. Every reference
+  to another session names an exact heading `/orchestrate` can copy. A builder sent to "see S1" will
+  either read the whole plan or guess.
+- **Two sessions never claim the same thing**: a registry id, a new file, a doc section.
+- **The coverage map** (if the plan has one) gives every item exactly one owning session.
+
 ### 7. Stop
 
-End with: "Plan written to `<path>`. **Run /build in a <Sonnet|Opus> session** (<reason in six
-words>). It specifies **N tasks** (**M** parallelisable), roughly **<estimate>** of subagent work."
+For a single build, end with: "Plan written to `<path>`. **Run /build in a <Sonnet|Opus> session**
+(<reason in six words>). It specifies **N tasks** (**M** parallelisable), roughly **<estimate>** of
+subagent work."
+
+For a multi-session plan, end with: "Plan written to `<path>`. **Run `/orchestrate <slug>` in an Opus
+high session.** It has **N sessions** (<count> Opus, <count> Sonnet), roughly **<estimate>** in all.
+Gated or deferred: <ids, or none>."
+
 Then one line for the side notes: their path and the top three by ROI, or "No side notes."
 
 Naming the session model in the closing line is the whole point of the tier decision — it's the last
@@ -236,6 +296,8 @@ thing the user reads before opening the next session.
   signatures. If you find yourself writing "the implementer should determine", stop and determine it.
 - **Specify every cross-file contract.** If two tasks touch the same interface, its shape belongs in
   the Contract section, not in prose inside one task.
+- **Too big for one build → a multi-session plan for `/orchestrate`** (§4c). Each session section
+  must stand alone next to the global contract.
 - **Declare the execution tier, with the triggers that decided it.** `/build` honours it and does not
   re-derive it — a Sonnet orchestrator has no way to notice what it can't handle.
 - **Every actionable item goes in the task table.** Items that live only in a "Flags", "Risks" or
@@ -265,7 +327,7 @@ thing the user reads before opening the next session.
 | | |
 |---|---|
 | **Orchestrator** | Sonnet / Opus |
-| **Reasoning effort** | default (Sonnet tier) / high (Opus tier) |
+| **Reasoning effort** | default (Sonnet tier) / high or medium (Opus tier, §4b) |
 | **Subagents** | Sonnet, N of them, M parallel |
 | **Tier decided by** | trigger(s) fired, or "no triggers — mechanical, additive, 2 disjoint files" |
 
@@ -342,6 +404,11 @@ Mark each: **machine-checkable** (tests, build, lint, DOM assertions) or **needs
 (production-only paths, external services, real devices, genuine aesthetic judgement). Be strict —
 most "needs a human" checks are machine-checkable once state can be synthesised.
 
+Mark each human step **pre-merge** or **post-merge**. Pre-merge means the PR can't ship without it,
+like a D1 Console migration the code needs first. Post-merge means a check after merge, like a phone
+check. Under `/orchestrate`, a pre-merge step blocks its session, and a post-merge check goes on the
+final list without stopping the run.
+
 **Prove the verification channel exists before you rely on it.** If a check depends on a capability —
 screenshotting a browser pane, running a device emulator, reaching a service — confirm that capability
 works *now*, with one throwaway call, before writing the check into the plan. A plan that specifies
@@ -368,11 +435,93 @@ anything real found along the way that should become its own piece of work.
 
 ## Cost
 Orchestrator tier and why. N tasks, M parallelisable, rough token estimate. If it implies more than
-about six subagents, say so plainly so the user can scale it down before spending.
+about six subagents, split it into sessions (§4c) instead.
 
 ## Completion checklist
 - [ ] Every actionable item, flat, cross-referenced to its task (`→ Task 3`).
 
 Includes items whose only home is a Flags or Cleanups section — those are exactly the ones that get
 dropped. `/build` ticks this off before opening the PR.
+````
+
+## Appendix — multi-session plan template
+
+One file. `/orchestrate` reads all of it once. Each builder gets §Global contract plus its own
+S-section, copied word for word into a brief file. Every S-section uses the single-build template's
+sections (Execution, Contract, Tasks, Verification, Out of scope, Completion checklist) one heading
+level down.
+
+````markdown
+# <Feature name> — build plan (S1–S<n>)
+
+> **Handoff note.** Run by **`/orchestrate <slug>` in an Opus high session**. Never by hand with
+> `/build <plan> S<N>`. Each session's builder gets §Global contract plus its own S-section. Every
+> value, string and expected number is pre-computed. Tasks marked **[ORCHESTRATOR]** must not be
+> delegated; **[OPUS]** additionally needs an Opus builder.
+> **Side notes:** `~/.claude/plans/<slug>.notes.md`.
+
+## Session index (build order)
+
+| S | Session | Tier (effort) | Due / gate | Depends on | Files (count) |
+|---|---|---|---|---|---|
+| S1 | … | Opus (high) | before <date> | — | 6 |
+| S2 | … | Sonnet | — | S1 | 3 |
+| S3 | … | Opus (medium) | **gated**: only if <check> says so | S1 | 4 |
+
+Sessions run one at a time, in this order, each from a fresh `origin/main` after the previous merge.
+Files several sessions touch: `<file>`: S1, S3. Anchors in them are symbols and strings, never line
+numbers.
+
+**Gates and deferrals.** For each gated, deferred or "when wanted" session: the condition, and who
+checks it. `/orchestrate` asks the user about these before the run starts.
+
+**Coverage map** (when the plan comes from an audit or a list): every item → exactly one session.
+
+## Context
+Why, what prompted it, the design principle that settles micro-decisions. Shared by all sessions.
+
+## Global contract (every session's brief includes this word for word)
+
+### Locked decisions
+### Shipping (every session)
+Branch name pattern, test and build gates, commit trailer, PR rule, merge rule (follow the repo's
+CLAUDE.md: CI merges, or the builder merges on green).
+### Generated artifacts
+### Invariants every session must keep
+### Verification common to every session
+
+---
+
+## S1 — <title>
+
+**What and why, in plain terms.** Two to four sentences. Urgency and due date.
+
+### Execution
+| | |
+|---|---|
+| **Orchestrator** | Opus, high / Opus, medium / Sonnet |
+| **Subagents** | Sonnet, N of them, M parallel |
+| **Tier decided by** | trigger(s) |
+
+### Contract
+Session-specific additions to the global contract. Anything from an earlier session this one needs
+goes here **by copy, or by exact heading** ("S1 §Expected numbers, fixture R"). Never "see S1".
+
+### Tasks
+### Task N — <title>
+### Verification
+Human steps marked **pre-merge** or **post-merge**.
+### Out of scope
+### Completion checklist
+
+---
+
+## S2 — <title>
+…
+
+## Final review (optional)
+Cross-session checks for `/orchestrate` to run after the last merge: lockstep lists, shared
+registries, docs that several sessions touched.
+
+## Out of scope (all sessions)
 ````
