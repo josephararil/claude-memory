@@ -1,0 +1,86 @@
+/* tokens.css — Broadsheet design tokens.
+   The family's DNA lives here. Read SPEC.md §1 for which tokens are fixed and which an app may tune.
+   Lineage: extracted from Yearly (github.com/josephararil/yearly, y/tokens.css). */
+
+/* 'Broadsheet Figures' — JetBrains Mono restricted to digits, %, +, € and −, placed first in --sans
+   so every figure in sans text renders mono. Commas and periods stay sans because in prose they are
+   punctuation. */
+@font-face {
+  font-family: 'Broadsheet Figures';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxDcwg.woff2) format('woff2');
+  unicode-range: U+0030-0039, U+0025, U+002B, U+20AC, U+2212;
+}
+
+:root {
+  /* ---- Surfaces (FIXED — this is what makes an app a Broadsheet app) ---- */
+  --paper:       #F4F1E8;   /* page background — warm paper, never pure white */
+  --paper-tint:  #EFEBE0;   /* subtly sunk areas: segmented-control track, hovered menu row */
+  --ink:         #221F19;   /* primary text and display numbers — near-black, never #000 */
+  --ink-2:       #5B5547;   /* secondary text: sublines, labels in prose */
+  --muted:       #8D846F;   /* tertiary: eyebrows, meta, axis labels, inactive nav */
+  --hair:        rgba(34, 28, 18, 0.13);   /* hairline rules, dividers, light borders */
+  --hair-strong: rgba(34, 28, 18, 0.28);   /* emphasised rules, popover borders, grabbers */
+
+  /* ---- Accent (ONE per app; plum by default — see SPEC.md §1.2 for the sanctioned set) ---- */
+  --accent:      #6B3F5C;   /* plum, the default: active nav, primary button, links, the "+", selected state */
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);   /* hover/pressed wash */
+
+  /* ---- State (small marks only: dots, deltas, a single word) ---- */
+  --good:  #5E7C54;   /* sage */
+  --watch: #C0852B;   /* amber */
+  --alert: #BE4A30;   /* terracotta — the issue colour, and only that. Must always differ from
+                         --accent, so an issue never looks like ordinary chrome. */
+
+  /* ---- Data (charts draw in ink and its tints; colour is the exception, not the default) ---- */
+  --data-1:     #221F19;   /* the primary series — ink */
+  --data-2:     #5B5547;   /* bars, a secondary series */
+  --data-3:     #B98E6A;   /* projection / forecast (dashed) — a muted terracotta */
+  --data-ref:   #8D846F;   /* reference lines: target, average */
+  --data-faint: #B6AD95;   /* pace diagonals, ghost series */
+  --data-grid:  rgba(34, 28, 18, 0.10);
+  --data-axis:  #9A9176;   /* tick labels, mono */
+  /* Categorical extras, for when a chart genuinely needs to tell series apart. Earth tones, all
+     calm at full strength. Use the fewest that work, in this order. */
+  --cat-1: #5B5547;   /* umber */
+  --cat-2: #D9B88E;   /* tan */
+  --cat-3: #8A9BB2;   /* slate */
+  --cat-4: #9AAE8C;   /* lichen */
+  --cat-5: #C9A1A0;   /* dusty rose */
+  --cat-6: #C9C1AD;   /* stone */
+
+  /* ---- Type (three families, strict roles — SPEC.md §2) ---- */
+  --serif: 'Newsreader', Georgia, 'Times New Roman', serif;        /* display numbers, headings, wordmark */
+  --sans:  'Broadsheet Figures', 'Hanken Grotesk', system-ui, -apple-system, sans-serif; /* UI and body prose; figures render mono */
+  --mono:  'JetBrains Mono', ui-monospace, 'SF Mono', monospace;   /* every figure, eyebrow, label, tick */
+
+  /* ---- Shape and space (DEFAULTS — tune per app) ---- */
+  --r-sm:   9px;      /* popovers, menus */
+  --r-md:   13px;     /* inputs */
+  --r-lg:   18px;     /* the rare panel */
+  --r-sheet: 28px;    /* bottom-sheet top corners */
+  --r-pill: 999px;
+  --gutter: 26px;     /* horizontal padding of a screen; 16–28px is in family */
+  --gap-section: 30px;
+  --col-w: 440px;     /* mobile column max width */
+
+  /* ---- Elevation (soft, warm, rare — paper does not cast hard shadows) ---- */
+  --shadow-rest:  0 1px 2px rgba(60, 52, 38, 0.06);
+  --shadow-pop:   0 6px 20px rgba(34, 28, 18, 0.13);
+  --shadow-modal: 0 30px 80px rgba(60, 52, 38, 0.22), 0 6px 18px rgba(60, 52, 38, 0.12);
+  --scrim:        rgba(34, 28, 18, 0.35);
+
+  /* ---- Motion (one vocabulary; every animation reads these) ---- */
+  --dur-fast: 150ms;
+  --dur:      240ms;
+  --ease:     cubic-bezier(0.22, 0.61, 0.36, 1);
+  --mo-ease:  cubic-bezier(0.16, 1, 0.3, 1);       /* expo-out: quick start, long soft landing */
+  --mo-ease-draw: cubic-bezier(0.45, 0.05, 0.25, 1);
+  --mo-rise:  560ms;
+  --mo-fade:  480ms;
+  --mo-draw:  950ms;
+  --mo-lift:  6px;
+  --mo-step:  40ms;   /* stagger between list rows / sections */
+}

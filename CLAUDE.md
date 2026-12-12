@@ -14,7 +14,7 @@ This governs chat only. `.md` files, ADRs, commit messages, comments and design 
 
 ## 1. Think Before Coding
 
-State assumptions. If several readings exist, present them; don't pick silently. Say when a simpler approach exists and push back. If something is unclear, stop and name it.
+State and stress-test assumptions; don't validate weak ideas or by sycophantic. If several readings exist, present them; don't pick silently. Push back directly with concrete tradeoffs whenever a simpler or better approach exists. If something is unclear, stop and name it.
 
 ## 2. Simplicity First
 
@@ -37,11 +37,11 @@ Turn a task into a verifiable goal ("fix the bug" → a test that reproduces it,
 
 ## 6. Documentation
 
-After a feature change, update the relevant `docs/` file (or the repo's equivalent) in the same session. Touch a CLAUDE.md only to add a rule that prevents a silent mistake; detail belongs in docs.
+After a feature change, update the relevant `docs/` file (or the repo's equivalent) in the same session. Touch a CLAUDE.md only to add a rule that prevents a silent mistake; detail belongs in docs. Avoid temporal words (was x is now y), keep docs clean and evergreen.
 
-## 8. Planning vs Implementation
+## 7. Planning vs Implementation
 
-"Plan", "design", "proposal", "mockup" or "options" → produce the plan, artboards or chat output only. No source edits until I say build. Before writing a plan, restate the scope and ask me to confirm it.
+"Plan", "design", "proposal", "mockup" or "options" → produce the plan, design or chat output only. No source edits until I say build. Before writing a plan, restate the scope and ask me to confirm it.
 
 ## 8a. Honour authorizations and deferrals already given
 

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Broadsheet specimen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Newsreader:opsz,wght@6..72,300;6..72,400;6..72,500&display=swap" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="broadsheet.css" />
+  <style>
+    /* Specimen-only layout */
+    .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 14px 10px; }
+    .sw { display: flex; flex-direction: column; gap: 6px; }
+    .sw i { display: block; height: 40px; border-radius: 8px; border: 1px solid var(--hair); }
+    .sw b { font: 500 12px var(--sans); }
+    .sw span { font: 10.5px var(--mono); color: var(--muted); }
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+    .inline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .chart { width: 100%; height: auto; display: block; }
+    .sheet-demo { position: relative; border: 1px solid var(--hair); border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: var(--shadow-pop); }
+  </style>
+</head>
+<body>
+  <div class="app mo-enter">
+    <header class="topbar">
+      <span class="wordmark">Broadsheet</span>
+      <span class="spacer"></span>
+      <span class="meta" style="letter-spacing:.12em">SPECIMEN</span>
+    </header>
+
+    <main class="screen mo-seq">
+      <!-- Hero -->
+      <section>
+        <div class="eyebrow">Projected year-end</div>
+        <h1 class="display">€24,760</h1>
+        <p class="lede">Over your <span class="num">€24,000</span> target by <span class="num" style="color:var(--alert);font-weight:700">€760</span>.</p>
+        <div class="pace"><div class="pace-fill" style="width:43%"></div><div class="pace-mark" style="left:41%"></div></div>
+        <div class="inline meta" style="justify-content:space-between"><span>€10,420 spent</span><span>day 158 / 365</span></div>
+      </section>
+
+      <!-- Accent picker -->
+      <section class="stack">
+        <div class="section-h"><h2>Accent</h2><span class="meta">one per app</span></div>
+        <p style="margin:0">Paper, ink and type stay fixed. Each app may pick one accent from the set.</p>
+        <div class="seg fill" id="accents">
+          <button data-c="#6B3F5C" aria-pressed="true">Plum</button>
+          <button data-c="#2F4F6B">Prussian</button>
+          <button data-c="#4E6B45">Moss</button>
+        </div>
+        <div class="chips" id="accents-more">
+          <button class="chip" data-c="#8E3B33">Oxblood</button>
+          <button class="chip" data-c="#8A5E1C">Ochre</button>
+        </div>
+      </section>
+
+      <!-- Colour -->
+      <section class="stack">
+        <div class="section-h"><h2>Colour</h2><span class="meta">fixed</span></div>
+        <div class="swatches">
+          <div class="sw"><i style="background:var(--paper)"></i><b>Paper</b><span>#F4F1E8</span></div>
+          <div class="sw"><i style="background:var(--paper-tint)"></i><b>Paper tint</b><span>#EFEBE0</span></div>
+          <div class="sw"><i style="background:var(--ink)"></i><b>Ink</b><span>#221F19</span></div>
+          <div class="sw"><i style="background:var(--ink-2)"></i><b>Ink 2</b><span>#5B5547</span></div>
+          <div class="sw"><i style="background:var(--muted)"></i><b>Muted</b><span>#8D846F</span></div>
+          <div class="sw"><i style="background:var(--hair-strong)"></i><b>Hair strong</b><span>.28 ink</span></div>
+          <div class="sw"><i style="background:var(--good)"></i><b>Good</b><span>#5E7C54</span></div>
+          <div class="sw"><i style="background:var(--watch)"></i><b>Watch</b><span>#C0852B</span></div>
+          <div class="sw"><i style="background:var(--alert)"></i><b>Alert</b><span>#BE4A30</span></div>
+        </div>
+        <div class="eyebrow" style="margin-top:6px">Categorical — use the fewest</div>
+        <div class="swatches">
+          <div class="sw"><i style="background:var(--cat-1)"></i><span>cat-1 umber</span></div>
+          <div class="sw"><i style="background:var(--cat-2)"></i><span>cat-2 tan</span></div>
+          <div class="sw"><i style="background:var(--cat-3)"></i><span>cat-3 slate</span></div>
+          <div class="sw"><i style="background:var(--cat-4)"></i><span>cat-4 lichen</span></div>
+          <div class="sw"><i style="background:var(--cat-5)"></i><span>cat-5 rose</span></div>
+          <div class="sw"><i style="background:var(--cat-6)"></i><span>cat-6 stone</span></div>
+        </div>
+      </section>
+
+      <!-- Type -->
+      <section class="stack">
+        <div class="section-h"><h2>Type</h2><span class="meta">three roles</span></div>
+        <div><div class="eyebrow">Serif — the numbers that matter</div><div class="display display-sm">€1,284</div></div>
+        <div><div class="eyebrow">Mono — every other figure</div><div class="num" style="font-size:15px">€10,420 · 43% · day 158 / 365</div></div>
+        <div><div class="eyebrow">Sans — UI and prose</div><p style="margin:4px 0 0">Groceries ran <span class="num">€62</span> above last month, mostly from two large shops.</p></div>
+      </section>
+
+      <!-- Navigation -->
+      <section class="stack">
+        <div class="section-h"><h2>Navigation</h2><span class="meta">three tiers</span></div>
+        <div class="seg fill"><button aria-pressed="true">Month</button><button>Year</button><button>All</button></div>
+        <div class="subtabs" role="tablist"><button role="tab" aria-selected="true">Categories</button><button role="tab">Transactions</button><button role="tab">Insights</button></div>
+      </section>
+
+      <!-- Notes -->
+      <section>
+        <div class="section-h"><h2>What's happening</h2><span class="meta">3 notes</span></div>
+        <div class="list">
+          <button class="row note"><span class="dot watch"></span><span class="row-main">Pace runs <span class="num">€110</span>/day; holding <span class="num">€99</span>/day from here finishes on target.</span><span class="row-arrow">→</span></button>
+          <button class="row note"><span class="dot alert"></span><span class="row-main">Eating out is up <span class="num">60%</span> on your three-month average.</span><span class="row-arrow">→</span></button>
+          <button class="row note"><span class="dot good"></span><span class="row-main">Bills came in <span class="num">€40</span> under last year.</span><span class="row-arrow">→</span></button>
+        </div>
+      </section>
+
+      <!-- Rows -->
+      <section>
+        <div class="section-h"><h2>Recent</h2><button class="linklike" style="margin-left:auto">See all</button></div>
+        <div class="group" style="margin-top:14px">
+          <div class="group-head"><span>Today</span><span class="num">€86.40</span></div>
+          <div class="list">
+            <button class="row"><span class="dot" style="background:var(--cat-4)"></span><div class="row-main"><div class="row-title">Market hall</div><div class="row-sub">Groceries · 09:12</div></div><span class="row-val">€54.20</span></button>
+            <button class="row"><span class="dot" style="background:var(--cat-2)"></span><div class="row-main"><div class="row-title">Corner bakery</div><div class="row-sub">Eating out · 08:30</div></div><span class="row-val">€32.20</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Stats + facts -->
+      <section class="stack">
+        <div class="section-h"><h2>Figures</h2></div>
+        <div class="stats">
+          <div class="stat"><div class="stat-k">This month</div><div class="stat-v">€1,912</div><div class="stat-sub">of €2,000</div></div>
+          <div class="stat"><div class="stat-k">Room per day</div><div class="stat-v">€99</div><div class="stat-sub">to stay on target</div></div>
+        </div>
+        <div class="facts">
+          <div class="fact"><span class="fact-k">Spent so far</span><span class="fact-v">€10,420</span></div>
+          <div class="fact"><span class="fact-k">Expected from here</span><span class="fact-v">€14,340</span></div>
+          <div class="fact total"><span class="fact-k">Projected</span><span class="fact-v">€24,760</span></div>
+        </div>
+        <button class="disclose">More context</button>
+      </section>
+
+      <!-- Chart -->
+      <section>
+        <div class="section-h"><h2>Spend curve</h2><span class="info-dot" style="margin-left:auto" title="Actual, forecast and target">i</span></div>
+        <svg class="chart" viewBox="0 0 360 180" role="img" aria-label="Cumulative spend chart">
+          <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#221F19" stop-opacity=".12"/><stop offset="1" stop-color="#221F19" stop-opacity="0"/></linearGradient></defs>
+          <g stroke="var(--data-grid)"><line x1="0" x2="360" y1="20" y2="20"/><line x1="0" x2="360" y1="85" y2="85"/><line x1="0" x2="360" y1="150" y2="150"/></g>
+          <line x1="0" x2="360" y1="34" y2="34" stroke="var(--data-ref)" stroke-dasharray="4 4"/>
+          <line x1="0" y1="150" x2="360" y2="34" stroke="var(--data-faint)" stroke-dasharray="2 4" opacity=".6"/>
+          <path d="M0 150 C40 140 80 128 110 116 S150 98 160 92 L160 150 Z" fill="url(#g)"/>
+          <path class="mo-draw" pathLength="1" d="M0 150 C40 140 80 128 110 116 S150 98 160 92" fill="none" stroke="var(--data-1)" stroke-width="2.4"/>
+          <path d="M160 92 C220 70 290 44 360 28" fill="none" stroke="var(--data-3)" stroke-width="2" stroke-dasharray="6 5"/>
+          <circle cx="160" cy="92" r="3.5" fill="var(--data-1)"/>
+          <g font-family="JetBrains Mono, monospace" font-size="10" fill="var(--data-axis)"><text x="0" y="172">Jan</text><text x="150" y="172">Jun</text><text x="335" y="172">Dec</text></g>
+        </svg>
+      </section>
+
+      <!-- Controls -->
+      <section class="stack">
+        <div class="section-h"><h2>Controls</h2></div>
+        <div class="inline"><button class="btn btn-primary">Save</button><button class="btn btn-secondary">Cancel</button><button class="btn btn-quiet">Undo</button></div>
+        <div class="chips"><button class="chip" aria-pressed="true">All</button><button class="chip"><span class="dot" style="background:var(--cat-4)"></span>Groceries</button><button class="chip">Eating out</button><span class="tag">One-off</span></div>
+        <div class="field"><label for="a">Amount</label><input id="a" class="inp num" value="54.20" inputmode="decimal" /></div>
+        <div class="field"><label for="n">Note</label><input id="n" class="inp" placeholder="What was it for?" /></div>
+        <label class="row" style="padding:8px 0"><span class="row-main">Count as a one-off</span><input type="checkbox" class="switch" checked /></label>
+        <div class="pop">Projected year-end is spending so far plus the blended daily rate for the days left.<span class="meta">€10,420 + €99 × 207 days</span></div>
+      </section>
+
+      <!-- Category picker -->
+      <section class="stack">
+        <div class="section-h"><h2>Category picker</h2><span class="meta">fixed order</span></div>
+        <div class="eyebrow-sm">Everyday</div>
+        <div class="catgrid">
+          <button class="cattile" style="--cat:#4E9A3E" aria-pressed="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.5 11h-11z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>Food shopping</button>
+          <button class="cattile" style="--cat:#E0823A" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-2 6 0 8v10"/></svg>Eating out</button>
+          <button class="cattile" style="--cat:#1D8FC4" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="10" rx="2"/><circle cx="8" cy="18" r="1.5"/><circle cx="16" cy="18" r="1.5"/></svg>Transport</button>
+          <button class="cattile" style="--cat:#DDA81E" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Bills</button>
+        </div>
+      </section>
+
+      <!-- Sheet (static demo) -->
+      <section class="stack">
+        <div class="section-h"><h2>Sheet</h2></div>
+        <div class="sheet-demo">
+          <div class="grabber"></div>
+          <div class="sheet-head"><h3>Add expense</h3><span class="spacer" style="flex:1"></span><button class="btn btn-quiet">Done</button></div>
+          <div class="sheet-body"><div class="field"><label>Merchant</label><input class="inp" value="Market hall" /></div><button class="btn btn-primary btn-block">Add</button></div>
+        </div>
+        <div class="inline"><button class="btn btn-secondary" id="toast-btn">Show toast</button></div>
+      </section>
+    </main>
+
+    <nav class="nav">
+      <button class="nav-tab" aria-current="page"><span>Overview</span></button>
+      <button class="fab" aria-label="Add">+</button>
+      <button class="nav-tab"><span>Analysis</span></button>
+    </nav>
+  </div>
+
+  <div class="toast" id="toast"><span>Expense deleted.</span><button class="btn btn-quiet">Undo</button></div>
+
+  <script>
+    // Accent switcher: shows that one token re-tints all interactive chrome.
+    function setAccent(c, btn) {
+      document.documentElement.style.setProperty("--accent", c);
+      document.querySelectorAll("#accents button, #accents-more .chip").forEach(b => b.setAttribute("aria-pressed", b === btn));
+    }
+    document.querySelectorAll("#accents button, #accents-more .chip").forEach(b => b.addEventListener("click", () => setAccent(b.dataset.c, b)));
+
+    // Generic toggles for the demo controls.
+    document.querySelectorAll(".seg:not(#accents)").forEach(seg => seg.addEventListener("click", e => {
+      if (e.target.tagName !== "BUTTON") return;
+      seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === e.target));
+    }));
+    document.querySelectorAll(".subtabs").forEach(t => t.addEventListener("click", e => {
+      if (e.target.tagName !== "BUTTON") return;
+      t.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", b === e.target));
+    }));
+    document.querySelectorAll(".chips:not(#accents-more) .chip").forEach(c => c.addEventListener("click", () => c.setAttribute("aria-pressed", c.getAttribute("aria-pressed") !== "true")));
+
+    const toast = document.getElementById("toast");
+    document.getElementById("toast-btn").addEventListener("click", () => {
+      toast.classList.add("open");
+      setTimeout(() => toast.classList.remove("open"), 3000);
+    });
+  </script>
+</body>
+</html>

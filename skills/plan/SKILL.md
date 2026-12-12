@@ -24,11 +24,12 @@ Three consequences shape everything below:
 2. **Bugs collect in the seams.** What breaks is never inside one file — it's the contract *between*
    files, where no subagent can see both sides. Your job is to specify those contracts so they can't
    be independently guessed two different ways.
-3. **The orchestrator might be Sonnet.** Most plans don't need an Opus orchestrator, and running one
-   anyway is a straight waste. But some plans are only safe under Opus, and a Sonnet orchestrator
-   cannot know which kind it has been handed. **You decide the tier** (§4 below) and write it into
-   the plan. Getting this wrong in the cheap direction produces a build that compiles, reports
-   green, and is wrong.
+3. **The orchestrator is Sonnet by default.** A plan that pins every number and freezes every
+   contract leaves the orchestrator nothing to judge, only things to check, and Sonnet checks well.
+   Opus is for plans that leave a judgement call open. A Sonnet orchestrator can't tell which kind
+   it has, so **you decide the tier** (§4 below) and write it into the plan. Both mistakes cost
+   something: Opus run without need roughly doubles the orchestrator's cost on every build, and
+   Sonnet given an open judgement call can produce a green build that's wrong.
 
 A plan that reads beautifully but leaves a prop shape, a unit, or a registry owner unstated will
 produce a build that compiles and is wrong.
@@ -176,30 +177,43 @@ If you can only show "consistent with", write "consistent with" — never a coun
 You have just read the code and pre-computed the numbers, so you are the only participant in a
 position to judge this cheaply. Decide it explicitly and record it in §Execution.
 
-**Opus orchestrator if ANY of these is true:**
+**Default: Sonnet orchestrator.** Doing the rest of this skill properly — numbers pinned with
+their inputs, contracts frozen word for word, invariants enforced by tests — is exactly what makes a
+plan safe for Sonnet. A plan having numbers, a Contract section or invariants is **not** a reason for
+Opus. Only an open judgement call is.
+
+**Opus orchestrator only if one of these holds:**
 
 | # | Trigger | Why Sonnet isn't enough |
 |---|---|---|
-| 1 | The plan asserts derived numbers, formulas, or units that `/build` must reconcile in its arithmetic probe | Deciding whether the *plan* or the *reading* is wrong is a judgement call, and the wrong answer is invisible |
-| 2 | A data migration, destructive operation, or manual repair step for the user | Irreversible; the cost of a wrong call is unbounded |
-| 3 | An invariant whose violation produces a plausible wrong value rather than an error | Nothing goes red, so review is the only detector |
-| 4 | Three or more concurrent subagents, **or** any prop/signature/registry contract written by one task and consumed by another | Seam review across many sides is the hardest thing in the build |
-| 5 | A known-unresolved question, a "consistent with" claim, or a latent defect left for the builder to adjudicate | You have explicitly deferred a judgement call to the orchestrator |
+| 1 | A derived number, formula or unit you **could not** pin: no probe result, no test row with the expected value | The orchestrator must decide whether the plan or the code is right, and the wrong answer is invisible |
+| 2 | A data migration, destructive operation, or manual repair step for the user | Irreversible; a wrong call can't be rolled back |
+| 3 | An invariant whose violation produces a plausible wrong value **and that no test or assertion enforces** | Nothing goes red, so the orchestrator's review is the only detector |
+| 4 | Four or more concurrent subagents, **or** a cross-task contract that §Contract does **not** fully specify (a shape, unit, render condition or registry owner left to be inferred) | Seam review across many sides, or with a guessable side, is judgement, not checking |
+| 5 | A question you have explicitly left open for the builder, or a "consistent with" claim the builder must act on | You have deferred a judgement call to the orchestrator |
 | 6 | Any task you have marked **[OPUS]** in §Tasks | Same reason you marked it |
 
-**Otherwise: Sonnet orchestrator.** The typical Sonnet-tier plan is up to two subagents on disjoint
-files, additive-only, contract fully frozen with no unit ambiguity, verification machine-checkable
-with pre-computed expected values, no migration and no user repair step.
+These do **not** fire a trigger on their own: pre-computed expected values pinned in tests; a
+contract fully written out in §Contract and lifted into every brief; an invariant with a test row;
+a latent defect whose fix is covered by a test; up to three subagents on disjoint files.
 
-Three rules on top of the table:
+**Cite, don't count.** In §Execution, a fired trigger must quote the specific item in the plan that
+fires it, e.g. *"#3: invariant `RateUnit` (§Contract) — no test can tell monthly from daily
+here"*. If you can't name the item and the judgement call it leaves open, the trigger hasn't fired.
+
+**The escalation rule is the safety net for Sonnet plans.** Every Sonnet-tier plan states its
+stop-and-escalate conditions (probe disagrees with §Verification, a subagent reports an off-spec
+change, a test goes red unexpectedly). With those in place, a Sonnet orchestrator that hits
+something it can't judge stops instead of guessing, so the cheap mistake can be recovered from in
+every case except trigger 2.
+
+Two rules on top of the table:
 
 - **A single [OPUS] task makes the whole build Opus.** Don't try to pin an Opus subagent under a
   Sonnet orchestrator — the orchestrator still has to adjudicate that task's output, which is the
   part that needed Opus in the first place.
 - **The tier is a floor, not a ceiling.** The user may run a Sonnet-tier plan on Opus; `/build` will
-  notice and offer to downgrade. Nothing is unsafe in that direction.
-- **Never mark a plan Sonnet-tier to save tokens.** If a trigger fires, it fires. The saving is
-  about half of orchestrator cost; the exposure is a green build that's wrong.
+  notice and offer to downgrade.
 
 ### 4b. Decide the effort for an Opus tier
 
@@ -255,7 +269,9 @@ particular:
 - a task's file set vs. the edit sites you described for it;
 - the completion checklist vs. the task table — every actionable item in exactly one task;
 - **§Execution vs. §Tasks and §Verification** — a Sonnet tier alongside an [OPUS] task, a migration,
-  three concurrent agents, or a cross-task contract is a contradiction. Resolve it toward Opus.
+  or four concurrent agents is a contradiction; fix the tier. Check the other direction too: an Opus
+  tier whose cited item has since been pinned (a test row added, a contract field spelled out) no
+  longer fires, so re-check it against §4.
 
 For a multi-session plan, also check:
 
@@ -298,8 +314,9 @@ thing the user reads before opening the next session.
   the Contract section, not in prose inside one task.
 - **Too big for one build → a multi-session plan for `/orchestrate`** (§4c). Each session section
   must stand alone next to the global contract.
-- **Declare the execution tier, with the triggers that decided it.** `/build` honours it and does not
-  re-derive it — a Sonnet orchestrator has no way to notice what it can't handle.
+- **Declare the execution tier, citing the plan item behind each fired trigger.** Sonnet is the
+  default. `/build` honours the tier and does not re-derive it, so a Sonnet plan must state its
+  stop-and-escalate conditions.
 - **Every actionable item goes in the task table.** Items that live only in a "Flags", "Risks" or
   "Cleanups" appendix get silently dropped, because no task owns them.
 - **Identify edit sites by symbol plus a unique anchor string**, with line numbers as a hint only.
@@ -329,11 +346,11 @@ thing the user reads before opening the next session.
 | **Orchestrator** | Sonnet / Opus |
 | **Reasoning effort** | default (Sonnet tier) / high or medium (Opus tier, §4b) |
 | **Subagents** | Sonnet, N of them, M parallel |
-| **Tier decided by** | trigger(s) fired, or "no triggers — mechanical, additive, 2 disjoint files" |
+| **Tier decided by** | each fired trigger with the plan item that fires it (`#3: invariant RateUnit, no test`), or "no triggers — numbers pinned in tests, contract frozen" |
 
-If the tier is **Sonnet**, state in one line what would flip it to Opus, so the orchestrator knows
-which discovery means stop-and-escalate: e.g. *"flip to Opus if the arithmetic probe disagrees with
-§Verification, or if any subagent reports an off-spec change."*
+If the tier is **Sonnet** (the default), state in one line what would flip it to Opus, so the
+orchestrator knows which discovery means stop-and-escalate: e.g. *"flip to Opus if the arithmetic
+probe disagrees with §Verification, or if any subagent reports an off-spec change."*
 
 ## Context
 Why this change, what prompted it, the intended outcome. Name the design principle that should settle
@@ -377,10 +394,11 @@ The single most load-bearing section. Anything two tasks could guess differently
 - **Owner** has two independent axes, and conflating them is how plans over-order Opus:
   - *Who does it* — `Orchestrator` for anything where a wrong guess is expensive and invisible, or
     too small to be worth briefing. `Subagent` for everything mechanical, which is most of it.
-  - *What capability it needs* — add **[OPUS]** only where the work needs frontier reasoning: core
-    algorithms, data migrations, invariant enforcement, anything whose failure mode is a plausible
-    wrong number. An orchestrator task is not automatically an [OPUS] task; a three-line config edit
-    kept in-house is `Orchestrator` and nothing more.
+  - *What capability it needs* — add **[OPUS]** only where the work needs frontier reasoning that
+    the plan cannot pin down: a new core algorithm with no pre-computed expected values, a data
+    migration, an invariant no test enforces. A task whose output is checked against pinned values
+    is not [OPUS], however important it is. An orchestrator task is not automatically an [OPUS]
+    task; a three-line config edit kept in-house is `Orchestrator` and nothing more.
 - **Additive-only** means the tree still compiles mid-task; flag it so ordering is safe.
 - Name the **contended files** explicitly: "`y/ui.jsx` has three tasks — serialise them."
 

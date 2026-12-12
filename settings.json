@@ -17,9 +17,8 @@
     ]
   },
   "enabledPlugins": {
-    "andrej-karpathy-skills@karpathy-skills": true,
-    "mattpocock-skills@claude-plugins-official": true,
-    "impeccable@impeccable": true,
+    "mattpocock-skills@claude-plugins-official": false,
+    "impeccable@impeccable": false,
     "cache-maxxing@cache-maxxing": true
   },
   "extraKnownMarketplaces": {
