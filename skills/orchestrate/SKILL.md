@@ -120,13 +120,8 @@ the user marks that session `blocked` (§Blocked sessions). It doesn't stop the 
   the user: a builder would commit their uncommitted files.
 - **Another writer.** If another session might be building in this checkout, use a `git worktree`
   for the whole run and tell builders its path.
-- **The merge path.** Read the repo's CLAUDE.md "Shipping" rule and note which applies:
-  - **CI merges** (yearly): the builder opens the PR and stops. You wait for the merge. Never run
-    `gh pr merge`.
-  - **Builder merges** (the repo's CLAUDE.md authorizes merging once CI is green): the builder merges
-    and reports the merge.
-  - **Neither**: the run can't continue past session 1 without the user merging. Tell the user now,
-    before the green light, and offer to stack sessions instead only if they ask.
+- **The merge path.** The builder merges its own PR (`gh pr merge <n> --squash --delete-branch`) and
+  reports the merge. This is authorized in every repo (global CLAUDE.md §5).
 - **`npm test` on fresh `origin/main`** (or the repo's test command): `git fetch`, then run it in a
   throwaway worktree, or on a detached `origin/main` if the tree is clean. A red `main` before S1 is a
   stop: tell the user.
@@ -197,18 +192,15 @@ Read the report for the same things `/build` reads its workers' reports for: fla
 off-spec changes, contract drift, a plan claim the build disproved. Record each in the checkpoint's
 Carry-forward section. Later briefs need them.
 
-### 4.5 Wait for the merge
+### 4.5 Confirm the merge
 
-- **CI merges:** start one background wait on the PR (Bash, `run_in_background: true`):
-  `gh pr checks <n> --watch --fail-fast`, then `gh pr view <n> --json state,mergedAt,mergeCommit`. The
-  automerge job runs after the checks, so if the state isn't `MERGED` yet, run a short loop that
-  re-checks every 30 s for up to 10 minutes. You'll be notified when it exits. This wait is the one
-  exception to "don't wait on CI". The next session needs this merge as its base.
-- **CI fails:** re-dispatch the **same** builder type once with a fix brief: the PR number, the branch,
-  the failing check's log tail (`gh run view --log-failed`, last ~80 lines), and "fix only this; push to
-  the same branch". A second failure marks the session `failed`.
-- **The PR is open but not merging** (no failure, no merge after the wait): mark `failed` with the
-  reason. Don't merge it yourself.
+- **Builder merged:** confirm with `gh pr view <n> --json state,mergedAt,mergeCommit`. The next session
+  needs this merge as its base.
+- **Builder left the PR open** (`PR_OPEN`): if its tests passed, merge it yourself
+  (`gh pr merge <n> --squash --delete-branch`).
+- **Tests or CI fail:** re-dispatch the **same** builder type once with a fix brief: the PR number, the
+  branch, the failing log tail (`gh run view --log-failed`, last ~80 lines), and "fix only this". A
+  second failure marks the session `failed`.
 
 ### 4.6 Light check on `main`
 
@@ -291,7 +283,7 @@ from this file alone.
 ```markdown
 # Orchestrate — <slug>
 plan: <path(s)>   repo: <path>   start branch: <branch>   base: <sha>   updated: <ISO>
-merge path: ci | builder | user     side notes: ~/.claude/plans/<slug>.notes.md
+side notes: ~/.claude/plans/<slug>.notes.md
 
 ## Decisions (from the question round, and technical forks taken)
 - <question> → <answer> (user | orchestrator)
@@ -337,8 +329,7 @@ When a checkpoint exists and isn't `COMPLETE`:
 - One question round before the first build. After the green light, nothing interrupts the user until
   the final report.
 - Sessions run one at a time, each from a fresh, green `origin/main` after the previous merge.
-- Follow the repo's merge rule exactly. In yearly, never `gh pr merge`, never `--auto`. Waiting for
-  CI's merge is the one CI wait this skill allows.
+- Each builder merges its own PR once its tests pass; never wait on or poll CI.
 - Builders may launch **Sonnet workers**. Workers may **not** launch subagents. The ban is one level
   deeper than in `/build`, not lifted.
 - A blocked session never stops the run. A red `main` always does.
@@ -380,8 +371,8 @@ file, with these overrides:
   Agent tool, do the work yourself and say so in the report.
 - Branch: <branch> from a fresh origin/main (`git fetch origin && git switch -c <branch>
   origin/main`). <If resuming: the branch already exists with commits <shas>; continue from it.>
-- Shipping: <ci: push, `gh pr create`, and STOP. Never `gh pr merge`, never --auto. CI merges.>
-  <builder: merge once CI is green, per the repo's CLAUDE.md.>
+- Shipping: push, `gh pr create`, then `gh pr merge <n> --squash --delete-branch`. Report the PR
+  number and merge SHA.
 - Checks you can't run (a phone, a live database) go in the PR's "Not verified" section. They don't
   block you.
 - Your checkpoint: ~/.claude/plans/<slug>.<id>.checkpoint.md (per /build).
