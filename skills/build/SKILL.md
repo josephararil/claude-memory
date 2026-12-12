@@ -389,6 +389,35 @@ Cost is one small write per task, and it replaces re-deriving a half-finished bu
 When the PR is open, set the header's first line to `# Checkpoint — <plan-slug> — COMPLETE (PR #N)`
 so a later `/build` doesn't try to resume it.
 
+### Hand off at wave boundaries (hand-run builds only)
+
+Every turn re-reads the whole conversation. By the second wave this session holds the plan, the
+contract, every brief and every report, and each later turn pays for all of it. The costliest
+hand-run builds measured (Nov–Dec 2026) reached 350–500k context. You cannot see your own token
+count, so the trigger is structural, not a number.
+
+**At each wave boundary — every task in the wave committed and marked `done` in the checkpoint —
+if another wave or Phase C remains, stop and hand off.** Before stopping:
+
+1. Make the checkpoint complete enough to resume cold: frozen contract inline, every task's state
+   and SHA, every accepted workaround or off-spec decision, the Phase C checklist as ticked so far.
+   Add a `## Next` line naming the exact next step.
+2. Append anything you noticed to the side-notes file.
+3. End with one line the user can paste into a fresh session:
+   *"Wave <n> done (<shas>). Start a fresh session and run: `/build <plan-slug>`"*
+   Name the model the plan's §Execution asks for.
+
+Don't hand off when:
+
+- the build has one wave, or what remains is only Phase C on a diff of a few files;
+- you are running under `/orchestrate` (§Running under /orchestrate) — your session is already
+  one slice in a fresh context;
+- the next step depends on something only this session saw and the checkpoint can't hold (rare —
+  if it happens, write it into the checkpoint rather than skipping the handoff).
+
+A resumed session starts at Phase A step 1b and picks up from the checkpoint, as it already does
+after a usage limit.
+
 ---
 
 ## Phase C — Seam review, verification, PR
@@ -436,6 +465,16 @@ path, a negative balance, an empty list — inject it (patch storage, seed a fix
 restore. This converts most of what looks like "the user must check this by hand" into a verified
 fact. Back up what you mutate and restore it.
 
+**Screenshot-heavy verification runs in a subagent.** A screenshot stays in this session's context
+and is re-read on every later turn; one build measured took 40. When verification needs more than
+about three screenshots (several screens, light and dark themes, the 412×915 viewport), brief one
+Sonnet subagent (`sonnet-medium`) with: the preview sequence from the project's docs, the build
+version string it must confirm first (stale-cache rule), and a numbered list of checks, each with
+the exact expected result. It returns one line per check: PASS, or FAIL with what it saw. You
+judge the FAILs, and take your own screenshot only of a FAIL you need to see. A design-fidelity
+check against artboards (global CLAUDE.md §8) gets the artboard path and the panel list in the
+brief.
+
 Only for what you genuinely cannot reach (production-only paths, external services, real devices):
 give the user a short **numbered list of test cases with expected results**, and wait.
 
@@ -452,8 +491,13 @@ silence reads as a pass and the gap is never closed.
 ### 4. Confirm housekeeping, then open the PR
 
 Docs the plan calls for, version/cache bumps, final build + verify. Then — and only then, after
-review passes and any delegated tests come back green — push and open the PR against `main`. Where
-the project's CLAUDE.md authorizes auto-merge, wait for CI and merge it; otherwise stop at the open PR.
+review passes and any delegated tests come back green — push, open the PR against `main`, and merge
+it yourself (`gh pr merge <n> --squash --delete-branch`). Merging is authorized in every repo (global
+CLAUDE.md §5). Report the PR number so the user can revert it.
+
+Before opening the PR for a build that implements a design, check the result against the design panel
+by panel: section order, palette, fonts, every panel present and rendering with real data, dark and
+mobile themes. Report every gap in one list.
 
 Put the **why** in the commit messages: the problem, the design principle, concrete verified
 numbers, and the judgement calls. Commits are the record that gets read. Keep the PR body thin: a
@@ -502,6 +546,10 @@ The notes file covers everything else the build ran into.
   workers. Its workers may not.)
 - A multi-session plan is run by `/orchestrate`, not by hand (Phase 0.1b).
 - While a wave runs, do dependency-free work (in-house tasks, docs) rather than idling or polling.
+- A hand-run build with more than one wave hands off to a fresh session at each wave boundary,
+  through the checkpoint (§Hand off at wave boundaries). Builders under `/orchestrate` don't.
+- Verification needing more than ~3 screenshots runs in a Sonnet subagent that returns PASS/FAIL
+  per check; only FAILs come back as images.
 - Worker model is always Sonnet, pinned via the subagent's `model`; reasoning-effort tier can't be
   pinned and inherits the session default — say so plainly, don't imply "medium".
 - On Sonnet tier, escalate on the §Running as a Sonnet orchestrator triggers instead of adjudicating.

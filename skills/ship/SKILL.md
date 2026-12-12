@@ -16,7 +16,7 @@ Ship a feature: branch → implement → verify → update CLAUDE.md → PR.
 3. **Verify** — start the dev server if needed, hard-refresh to bust PWA cache, confirm the change looks correct in the browser preview.
 4. **Update docs** — if the change affects architecture, conventions, or new screens/services, update the doc the project's CLAUDE.md names for that area (CLAUDE.md itself if it names none), on the same branch.
 5. **PR** — commit all changes and open a pull request with a clear title and description of what changed and why.
-6. **Merge** — where the repo's CLAUDE.md authorizes auto-merge, merge to main yourself once CI is green. Otherwise leave the PR open and say so.
+6. **Merge** — merge to main yourself (`gh pr merge <n> --squash --delete-branch`); this is authorized in every repo. Report the PR number so the user can revert.
 
 ## Rules
 

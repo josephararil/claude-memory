@@ -50,5 +50,5 @@ A 2–3 sentence high-level judgment of the PR's implementation quality and alig
 ## 4. Final Verdict & Action
 Choose ONE of the following outcomes:
 
-* **APPROVED (Ready to Merge):** The PR strictly honors the plan and all gates pass. Merge it yourself where the repo's CLAUDE.md authorizes auto-merge; otherwise give the merge command.
+* **APPROVED (Ready to Merge):** The PR strictly honors the plan and all gates pass. Merge it yourself (authorized in every repo) and report the PR number so the user can revert.
 * **REJECTED (Changes Requested):** A critical invariant, contract, or test failure was detected. Provide a clear, bulleted list of the exact remediations the lead developer must fix before merging.
