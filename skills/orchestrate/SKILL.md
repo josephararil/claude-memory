@@ -144,7 +144,7 @@ a time**, never in parallel.
 Write `~/.claude/plans/<slug>.<id>.brief.md`. It is the builder's whole plan. It holds, in order:
 
 1. A header: repo path, plan slug, session id and title, branch name (from the plan's shipping
-   rule), base = fresh `origin/main`, the side-notes path `~/.claude/plans/<slug>.notes.md`, and
+   rule), base = fresh `origin/main`, the side-notes path `~/.claude/notes/<repo>.md`, and
    resume state: `new`, or `resuming: branch exists with commits <shas>` when you re-dispatch on a
    branch a builder left. The builder's run rules live in `/build` §Running under /orchestrate; the
    header carries only the values that change per session.
@@ -257,7 +257,7 @@ Pull `main`, then review the run as a whole, the way no single builder could:
 5. **The plan's own final-review section**, if it has one. Run it as written.
 
 Small fixes go in **one** review PR, built by an `opus-medium` builder with a brief listing each fix
-precisely. Anything larger goes in the side notes with "needs a plan".
+precisely. Anything larger goes in the side notes with status `needs plan`.
 
 ---
 
@@ -269,11 +269,29 @@ Mark the checkpoint `COMPLETE` (or `STOPPED — <reason>`). Then report to the u
 2. **Waiting on you**, as one numbered list. Blocking questions first, then pre-merge manual steps,
    then post-merge checks (phone checks with what to look for and the expected result).
 3. **What the builds disproved.** Any plan claim a builder found to be wrong, in plain terms.
-4. **Side notes:** path, plus the top three by ROI, one line each (`/build` §Side notes).
+4. **Side notes.** This run's notes (`/notes` §Contract) as one table: ID, title, ROI, which
+   session filed or saw it, recommendation (`fix in notes session` / `needs plan` / `leave open`).
+   Then the nudge line if a signal fires (§Contract › Nudge); the run base for signal 3 is the
+   checkpoint's `base:` SHA.
 
 If sessions are still blocked, ask the blocking questions with `AskUserQuestion` at the end of this
 report and record the answers. Then say: *"Run `/orchestrate <plan>` again to build what these
-answers unblock."*
+answers unblock."* If any row says `fix in notes session`, ask once with `AskUserQuestion` which to
+fix (recommended rows first). Approved rows → Phase 7. Rows the user sets to `needs plan` or drops
+→ update their status.
+
+---
+
+## Phase 7 — Notes session (only if the user approved rows)
+
+1. Write `~/.claude/plans/<slug>.notes-fix.brief.md`: the §4.2 header (session id `N`, title
+   "Side-note fixes", branch `<plan's branch prefix>/<slug>-notes`, resume `new`), the global
+   contract verbatim, then each approved entry verbatim as a task, and a Completion checklist of
+   `closes N<k>` lines.
+2. Dispatch an `opus-medium` builder with Appendix A. Same report handling (4.4), merge check
+   (4.5) and light check on `main` (4.6). One retry rule as for any session.
+3. Confirm the builder set each approved note to `fixed #<PR>`. Add the session to the run table
+   and report its PR in two lines.
 
 ---
 
@@ -286,7 +304,7 @@ from this file alone.
 ```markdown
 # Orchestrate — <slug>
 plan: <path(s)>   repo: <path>   start branch: <branch>   base: <sha>   updated: <ISO>
-side notes: ~/.claude/plans/<slug>.notes.md
+side notes: ~/.claude/notes/<repo>.md
 
 ## Decisions (from the question round, and technical forks taken)
 - <question> → <answer> (user | orchestrator)
@@ -343,8 +361,7 @@ When a checkpoint exists and isn't `COMPLETE`:
   questions.
 - Keep each report you read down to the checkpoint and carry-forward lines. Over 20+ sessions, your
   context is the scarce resource. The checkpoint is the memory, not the transcript.
-- Side notes: one file per plan, `~/.claude/plans/<slug>.notes.md`. Builders append to it. Only one
-  builder runs at a time, so there is one writer at a time. Workers never write to it.
+- Side notes: one file per repo, `~/.claude/notes/<repo>.md` (`/notes` §Contract). Builders file to it; only one builder runs at a time, so there is one writer at a time. Workers never write to it. The run nudges toward `/notes`; it never sweeps.
 
 ---
 
@@ -360,7 +377,7 @@ Session: <id> — <title>.
 Read ~/.claude/skills/build/SKILL.md and follow it, including §Running under /orchestrate.
   Brief:      ~/.claude/plans/<slug>.<id>.brief.md  (your whole plan; its header gives repo,
               branch and resume state)
-  Side notes: ~/.claude/plans/<slug>.notes.md
+  Side notes: ~/.claude/notes/<repo>.md  (format: ~/.claude/skills/notes/SKILL.md §Contract)
 ```
 
 ---

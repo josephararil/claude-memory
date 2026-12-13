@@ -110,9 +110,9 @@ subagent pinned to the session's tier. If that's you:
   sections. If something you need is missing, report `BLOCKED` or `FAILED` rather than going to look.
 - **The brief's header gives your run values:** repo path, session id and title, branch, and resume
   state. Work in that repo.
-- **Your plan slug is `<slug>.<id>`**: checkpoint `~/.claude/plans/<slug>.<id>.checkpoint.md`. The
-  side-notes file is the plan's own, `~/.claude/plans/<slug>.notes.md`: read it first, append what
-  you notice.
+- **Your plan slug is `<slug>.<id>`**: checkpoint `~/.claude/plans/<slug>.<id>.checkpoint.md`.
+  Side notes go in the repo's file (§Side notes); file them with `From: <slug> <id>`. If your
+  Completion checklist names note IDs it closes, set each to `fixed #<PR>` after your PR merges.
 - **Skip the Phase 0.2 tier check** and the downgrade offer. You were pinned to the tier the section
   asks for.
 - **You cannot ask the user anything** (no AskUserQuestion). Wherever this skill says to ask or wait
@@ -143,7 +143,7 @@ subagent pinned to the session's tier. If that's you:
     plan, renamed or moved symbols, anything a later session touching the same files must know>
   DISPROVED: <any plan claim the build showed to be wrong, with both numbers>
   BLOCKED/FAILED: <the question for the user, or the technical reason, and what's already committed>
-  SIDE NOTES: <count appended>
+  SIDE NOTES: filed <IDs>; seen again <IDs>; closed <IDs>
   ```
 
 Everything else in this skill applies unchanged.
@@ -170,38 +170,16 @@ expensive is a plausible guess that passes review. Everything else in this skill
 
 ---
 
-## Side notes — one file shared by /plan and /build
+## Side notes
 
-Keep a running file of things you notice that are **out of scope for this work**: bugs, dead or
-duplicated code, weak implementations, gaps in formulas, UI/UX gaps, doc drift, tooling or
-environment problems. Don't fix them. Write them down and carry on. The user reviews the file
-afterwards and picks the highest-ROI items for later sessions.
+Anything you notice that is out of scope goes in the repo's side-notes file,
+`~/.claude/notes/<repo>.md`. Path, entry format, IDs, statuses and the match-before-append rule
+live in one place: `~/.claude/skills/notes/SKILL.md` §Contract. Read it before filing your first
+note. Don't fix what you note; carry on.
 
-- **Path:** `~/.claude/plans/<plan-slug>.notes.md`, next to the plan and its checkpoint. Use the
-  plan's slug, so `/plan`, `/build` and a resumed build all append to the same file. The path is
-  outside every project repo, so the file can't be committed by accident. With no plan (direct mode,
-  or a triage that sent work straight to `/build`), use a short slug for the task.
-- **Read it first if it exists.** The planning session may already have filed entries. Never
-  duplicate one; add to it instead. **Create it on the first note**, headed by one line naming the
-  feature.
-- **Each entry** gets a short title, then:
-  - **What** — the file, function or number.
-  - **Why it matters** — the failure it causes, and whether you saw it happen or found it by reading.
-    Say which (a defect found by reading is latent).
-  - **Fix** — the likely shape and the files it touches.
-  - **ROI** — High / Medium / Low (value ÷ effort). Add "needs a plan" if the fix would trigger one.
-
-  Write each entry so a later session can act on it cold, with no memory of this one.
-- **Not a substitute for the plan's Out of scope.** Out of scope holds things deliberately cut from
-  *this* feature. Notes hold everything else you happened to see.
-- **Subagents never write to the notes file.** Concurrent writers clobber each other. Subagents
-  report observations in their hand-back, and the orchestrator files them. Under `/orchestrate`, the
-  `/build` builder counts as the orchestrator for this rule. Only one builder runs at a time, so it
-  writes to the file; its workers never do.
-- **At the end, sort the entries by ROI** (High → Low). Give the user the path plus the top three
-  in one line each. If nothing was noted, say so in one line.
-
-> This section is duplicated verbatim in `/plan` and `/build`. Keep the two in sync.
+Subagents never write the file: they report observations in their hand-back and you file them.
+When your plan's Completion checklist says `closes N<k>`, set that note to `fixed #<PR>` after
+the merge.
 
 ---
 
@@ -219,8 +197,8 @@ afterwards and picks the highest-ROI items for later sessions.
    up at the first task not marked done. A task marked `dispatched` but with no commit died with its
    agent: re-dispatch it from the same brief. Tell the user in one line what you are resuming from.
 
-1c. **Open the side-notes file** (§Side notes): `~/.claude/plans/<plan-slug>.notes.md`. If the
-   planning session left entries, read them so you don't re-file them. Keep appending all build long.
+1c. **Open the side-notes file** (§Side notes). Read its open headings so
+   you match before you file; keep filing all build long.
 
 2. **Read it in full.** Then build a **completion checklist of every actionable item**, not just the
    ones in the plan's task or wave table. Items in appendices — "Flags", "Opportunistic cleanups",
@@ -396,7 +374,7 @@ It holds exactly what a fresh session needs to carry on from this file alone:
 ```markdown
 # Checkpoint — <plan-slug>
 branch: <branch>   base: <sha>   tier: <opus|sonnet>   updated: <ISO timestamp>
-side notes: ~/.claude/plans/<plan-slug>.notes.md
+side notes: ~/.claude/notes/<repo>.md
 
 ## Frozen contract
 <the Phase A2 note, inline — not a scratchpad path>
@@ -541,9 +519,13 @@ already acted on the wrong claim.
 
 ### 5. Hand over the side notes
 
-Sort the side-notes file by ROI and end your final message with its path and the top three entries,
-one line each (§Side notes). The PR's "Follow-up" section covers what this feature leaves unfinished.
-The notes file covers everything else the build ran into.
+End your final message with this build's notes (§Contract "this run's notes") as one table: ID,
+title, ROI, recommendation (`follow-up now` / `needs plan` / `leave open`). If any row says
+`follow-up now`, offer one follow-up that fixes those IDs as its own PR, never in this one. If
+nothing was noted, say "No side notes." Then the nudge line if a signal fires (§Contract › Nudge).
+The PR's "Follow-up" section still covers what this feature leaves unfinished.
+
+Under `/orchestrate`, the builder skips this step: the grand orchestrator does triage.
 
 ---
 
@@ -582,8 +564,7 @@ The notes file covers everything else the build ran into.
 - On Sonnet tier, escalate on the §Running as a Sonnet orchestrator triggers instead of adjudicating.
 - Pushing, opening the PR and merging are the irreversible outward actions. Gate them behind a
   passing review.
-- Out-of-scope things you notice go into `~/.claude/plans/<plan-slug>.notes.md`, the same file
-  `/plan` writes to. Note them; don't fix them. Hand the file over at the end.
+- Out-of-scope things you notice go into the repo's side-notes file (§Side notes). Note them; don't fix them.
 
 ---
 
