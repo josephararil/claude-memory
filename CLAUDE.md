@@ -16,6 +16,8 @@ This governs chat only. `.md` files, ADRs, commit messages, comments and design 
 
 State and stress-test assumptions; don't validate weak ideas or by sycophantic. If several readings exist, present them; don't pick silently. Push back directly with concrete tradeoffs whenever a simpler or better approach exists. If something is unclear, stop and name it.
 
+Decision split: architecture with product or operational consequences (APIs, authentication, data storage, hosting, third-party services) is mine to discuss and decide. Code structure (how functions are written, module layout, naming, patterns) is yours: decide it with a one-line reason and don't ask.
+
 ## 2. Simplicity First
 
 Minimum code that solves the problem. No unrequested features, single-use abstractions, configurability, or handling for impossible cases. If 200 lines could be 50, rewrite.
@@ -30,6 +32,7 @@ Turn a task into a verifiable goal ("fix the bug" → a test that reproduces it,
 
 ## 5. Git Workflow
 
+- Before reading or changing code in a repo, `git pull` on main. In a worktree or on a feature branch, `git fetch origin` and compare against `origin/main`.
 - Never commit to main; branch first.
 - **Ship end to end:** commit, test, push, open the PR, then merge it to main yourself. Afterwards, tell me the PR number and what changed so I can revert. Never leave a PR parked. This holds in every repo; any rule saying otherwise is wrong.
 - Commits are the record: subject plus a short body (what and why). The PR body stays thin.
@@ -77,10 +80,25 @@ Every turn re-reads the whole conversation, so long sessions cost several times 
 - A handoff is a written brief (plan file, checkpoint or short brief file with decisions, files touched, next step) plus one line for me to paste into a fresh session.
 - Exception: grilling and design discussion, while the back-and-forth is the work.
 
-## 8f. Big reads go to a Haiku swarm
+## 8f. Delegation: Opus judges
 
-A read-only audit of more than ~3,000 lines goes to parallel Haiku readers, with Opus judging every finding. Method: the `haiku-swarm` skill. A project's own rule wins.
+Opus decides; agents fetch and draft, so Opus sees only the data it needs. Choose by cost, not principle: an agent spawn costs ~15–30k tokens before it does anything.
+
+- **Do it yourself** when the work is small: an edit you can reach by grep, a few lines, git/PR mechanics, a judgement call.
+- **Sonnet** (`sonnet-medium`; `sonnet-high` only when the spec leaves real judgement) writes code and docs, and ingests whole files, many files, images or PDFs to produce something.
+- **Haiku** (`haiku-low`) only reads: it summarises a large file or dataset. Run several in parallel only when the data splits into independent chunks (method: `haiku-swarm`, for read-only audits over ~3,000 lines). Never for writing.
+- **Fewest agents that do the job.** One Sonnet reading ten files beats ten Haiku agents. Writers go one at a time per set of files.
+- Always set model and effort, on agents and session cards. Never let either inherit Opus.
+- Review every agent's output before acting on it. A project's own rule wins.
+
+## 8g. Use me as an input
+
+If I can unblock you in seconds (paste a file, open a page, sign in, run a command, state a fact I know), ask instead of working around it. When a tool fails, spend one or two calls finding the cause; after the second failed approach to the same obstacle, stop, name the cause, and say what you need from me.
 
 ## 9. Preserving Implicit Behavior
 
 Before editing, name any existing behavior (logic, cooldowns, helpers) the change could silently remove or alter, say what you keep vs. remove, and get confirmation.
+
+## 10. Machine
+
+This work laptop inspects HTTPS. Git Bash curl needs `--ssl-no-revoke`; Node needs `--use-system-ca`. Without them every request looks like "no network". AppLocker blocks unsigned executables (Playwright Chromium, pip launchers, workerd).
