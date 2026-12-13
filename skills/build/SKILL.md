@@ -108,16 +108,43 @@ subagent pinned to the session's tier. If that's you:
 - **Your plan is the brief file** (`~/.claude/plans/<slug>.<id>.brief.md`). It holds the global
   contract and your session's section, word for word. Don't open the full plan or other sessions'
   sections. If something you need is missing, report `BLOCKED` or `FAILED` rather than going to look.
+- **The brief's header gives your run values:** repo path, session id and title, branch, and resume
+  state. Work in that repo.
 - **Your plan slug is `<slug>.<id>`**: checkpoint `~/.claude/plans/<slug>.<id>.checkpoint.md`. The
-  side-notes file is the plan's own, `~/.claude/plans/<slug>.notes.md`, as the brief says.
-- **Skip the Phase 0.2 tier check.** You were pinned to the tier the section asks for.
-- **You cannot ask the user anything.** Wherever this skill says to ask or wait for the user (the
-  downgrade offer, the cost line, a wrong plan pick, delegated manual tests, an escalation): decide it
-  yourself if it is purely technical and record it in the commit; otherwise stop and report `BLOCKED`
-  with the question. Post-merge human checks go in the PR's "Not verified" section and don't block.
-- **You may launch Sonnet workers**, as Phase B describes. Workers still may not launch subagents.
-- **Ship exactly as the brief's shipping rule says**, then report in the brief's REPORT BACK shape
-  and nothing longer. The grand orchestrator keeps only that report.
+  side-notes file is the plan's own, `~/.claude/plans/<slug>.notes.md`: read it first, append what
+  you notice.
+- **Skip the Phase 0.2 tier check** and the downgrade offer. You were pinned to the tier the section
+  asks for.
+- **You cannot ask the user anything** (no AskUserQuestion). Wherever this skill says to ask or wait
+  for the user (a wrong plan pick, delegated manual tests, an escalation): decide it yourself if it
+  is purely technical and record it in the commit message; otherwise stop and report `BLOCKED` with
+  the question.
+- **Cost line:** state it in your report, then proceed without waiting.
+- **You may launch Sonnet workers** with the Agent tool (`model: sonnet`, or `subagent_type:
+  sonnet-medium`), one at a time or in parallel under the file-exclusivity rule, as Phase B
+  describes. Every worker brief carries the nesting ban verbatim: workers launch no subagents. If you
+  have no Agent tool, do the work yourself and say so in the report.
+- **Branch:** the header's branch, from a fresh `origin/main`
+  (`git fetch origin && git switch -c <branch> origin/main`). If the header says you are resuming,
+  the branch already exists with the commits it lists: switch to it and continue from there.
+- **Ship:** push, `gh pr create`, then `gh pr merge <n> --squash --delete-branch`. Then
+  `git switch main && git pull --ff-only`, so the checkout is left clean on `main`.
+- **Checks you can't run** (a phone, a live database) go in the PR's "Not verified" section. They
+  don't block you.
+- **Report back** in exactly this shape and nothing longer. The grand orchestrator keeps only this:
+
+  ```
+  STATE: PR_OPEN | MERGED | BLOCKED | FAILED
+  PR: <url or —>   BRANCH: <name>   HEAD: <sha>   MERGE: <sha or —>
+  CHECKLIST: <n>/<m> ticked; unticked: <ids and why>
+  COST: <the cost line>
+  NOT VERIFIED: <one line per item, with who can check it and the expected result>
+  CARRY-FORWARD: <workarounds accepted, off-spec changes, contract values that differ from the
+    plan, renamed or moved symbols, anything a later session touching the same files must know>
+  DISPROVED: <any plan claim the build showed to be wrong, with both numbers>
+  BLOCKED/FAILED: <the question for the user, or the technical reason, and what's already committed>
+  SIDE NOTES: <count appended>
+  ```
 
 Everything else in this skill applies unchanged.
 

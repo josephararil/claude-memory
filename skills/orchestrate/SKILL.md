@@ -143,8 +143,11 @@ a time**, never in parallel.
 
 Write `~/.claude/plans/<slug>.<id>.brief.md`. It is the builder's whole plan. It holds, in order:
 
-1. A header: plan slug, session id, branch name (from the plan's shipping rule), base = fresh
-   `origin/main`, the side-notes path `~/.claude/plans/<slug>.notes.md`.
+1. A header: repo path, plan slug, session id and title, branch name (from the plan's shipping
+   rule), base = fresh `origin/main`, the side-notes path `~/.claude/plans/<slug>.notes.md`, and
+   resume state: `new`, or `resuming: branch exists with commits <shas>` when you re-dispatch on a
+   branch a builder left. The builder's run rules live in `/build` §Running under /orchestrate; the
+   header carries only the values that change per session.
 2. **The global contract, verbatim:** locked decisions, shipping rules, generated-artifact policy,
    invariants, common verification. Copy it; don't summarize. Builders bind to exact wording.
 3. **The session's own section, verbatim:** Execution, Contract, reference patches, expected numbers,
@@ -183,8 +186,8 @@ The builder reports one of three states:
 - **`FAILED`:** it stopped on a technical problem (an escalation trigger from `/build`, a red base, a
   disproved assumption). Decide:
   - If you can settle it from the plan and the code (a technical fork, a stale anchor, a contract
-    detail the plan implies), write the answer into the brief's Orchestrator notes and **re-dispatch
-    once**, from the branch the builder left, saying what's already committed.
+    detail the plan implies), write the answer into the brief's Orchestrator notes, set the header's
+    resume state to the branch the builder left and its commits, and **re-dispatch once**.
   - If it is a product decision, or the retry also fails, mark `blocked` or `failed` and continue the
     loop.
 
@@ -314,7 +317,8 @@ When a checkpoint exists and isn't `COMPLETE`:
    `git ls-remote origin <branch>`, `gh pr list --head <branch> --state all`. Then:
    - PR merged → run 4.6 and mark `done`;
    - PR open → resume 4.5;
-   - branch with commits but no PR → re-dispatch the builder on that branch, saying what's committed;
+   - branch with commits but no PR → set the brief header's resume state to that branch and its
+     commits, then re-dispatch;
    - nothing → re-dispatch from the same brief.
 3. If the user's resume message answers blocked questions, record the answers, add them to those
    sessions' briefs, and set them back to `to build`.
@@ -346,48 +350,20 @@ When a checkpoint exists and isn't `COMPLETE`:
 
 ## Appendix A — builder brief
 
+Send this and nothing more. The run rules (no questions, branch, shipping, report shape) live in
+`/build` §Running under /orchestrate; per-session values live in the brief's header. Don't restate
+either here: a second copy drifts.
+
 ```
-You are the /build orchestrator for ONE session of a multi-session plan, run by a grand
-orchestrator. Repo: <repo path>. Session: <id> — <title>.
-
-YOUR PLAN is the brief file below. It holds the global contract and your session's section,
-verbatim. Do NOT read the full plan file or other sessions' sections. Everything you need is in
-the brief. If something seems missing, report BLOCKED or FAILED; don't go looking for it.
-  Brief:      ~/.claude/plans/<slug>.<id>.brief.md
-  Side notes: ~/.claude/plans/<slug>.notes.md (read first; append what you notice)
-
-HOW TO BUILD
-Read ~/.claude/skills/build/SKILL.md and follow it as if the user had run `/build` on the brief
-file, with these overrides:
-- Phase 0 tier check: you were pinned to the tier the section asks for. Skip the check and the
-  downgrade offer.
-- You cannot ask the user anything (no AskUserQuestion). Where /build would ask or wait for the
-  user, stop and report BLOCKED with the question, or decide a purely technical fork yourself and
-  record it in the commit message.
-- Cost line: state it in your report, then proceed without waiting.
-- Nesting: you MAY launch Sonnet workers with the Agent tool (model: sonnet, or subagent_type
-  sonnet-medium), one at a time or in parallel under /build's file-exclusivity rule. Every worker
-  brief must carry /build's nesting ban verbatim: workers launch no subagents. If you have no
-  Agent tool, do the work yourself and say so in the report.
-- Branch: <branch> from a fresh origin/main (`git fetch origin && git switch -c <branch>
-  origin/main`). <If resuming: the branch already exists with commits <shas>; continue from it.>
-- Shipping: push, `gh pr create`, then `gh pr merge <n> --squash --delete-branch`. Report the PR
-  number and merge SHA.
-- Checks you can't run (a phone, a live database) go in the PR's "Not verified" section. They don't
-  block you.
-- Your checkpoint: ~/.claude/plans/<slug>.<id>.checkpoint.md (per /build).
-
-REPORT BACK, in this shape and nothing longer (the grand orchestrator keeps only this):
-STATE: PR_OPEN | MERGED | BLOCKED | FAILED
-PR: <url or —>   BRANCH: <name>   HEAD: <sha>
-CHECKLIST: <n>/<m> ticked; unticked: <ids and why>
-NOT VERIFIED: <one line per item, with who can check it and the expected result>
-CARRY-FORWARD: <workarounds accepted, off-spec changes, contract values that differ from the
-  plan, renamed or moved symbols, anything a later session touching the same files must know>
-DISPROVED: <any plan claim the build showed to be wrong, with both numbers>
-BLOCKED/FAILED: <the question for the user, or the technical reason, and what's already committed>
-SIDE NOTES: <count appended>
+You are a /build builder for ONE session of a multi-session plan, run by /orchestrate.
+Session: <id> — <title>.
+Read ~/.claude/skills/build/SKILL.md and follow it, including §Running under /orchestrate.
+  Brief:      ~/.claude/plans/<slug>.<id>.brief.md  (your whole plan; its header gives repo,
+              branch and resume state)
+  Side notes: ~/.claude/plans/<slug>.notes.md
 ```
+
+---
 
 ## Appendix B — fix brief (CI failure)
 
@@ -397,5 +373,5 @@ PR <n> on branch <branch> failed CI: <check name>.
 Log tail:
 <last ~80 lines of `gh run view <run> --log-failed`>
 Fix only this failure. Commit with a real message, push to the same branch, don't open a new PR.
-Report in the same REPORT BACK shape.
+Report in the REPORT BACK shape from ~/.claude/skills/build/SKILL.md §Running under /orchestrate.
 ```
