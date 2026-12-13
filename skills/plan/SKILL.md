@@ -7,7 +7,7 @@ allowed-tools: [Read, Glob, Grep, Write, AskUserQuestion, Bash]
 
 # plan
 
-Produce an implementation plan. Edit or create no file other than the plan file and its side-notes
+Produce an implementation plan. Edit or create no file other than the plan file and the repo's side-notes
 file (§Side notes), and run no state-changing commands against the repo. Implementation happens later, in `/build`.
 
 ## Who reads this plan
@@ -41,42 +41,15 @@ that session's section**. So every session section must stand on its own next to
 
 ---
 
-## Side notes — one file shared by /plan and /build
+## Side notes
 
-Keep a running file of things you notice that are **out of scope for this work**: bugs, dead or
-duplicated code, weak implementations, gaps in formulas, UI/UX gaps, doc drift, tooling or
-environment problems. Don't fix them. Write them down and carry on. The user reviews the file
-afterwards and picks the highest-ROI items for later sessions.
+Anything you notice that is out of scope goes in the repo's side-notes file,
+`~/.claude/notes/<repo>.md`. Path, entry format, IDs, statuses and the match-before-append rule
+live in one place: `~/.claude/skills/notes/SKILL.md` §Contract. Read it before filing your first
+note. Subagents never write the file.
 
-- **Path:** `~/.claude/plans/<plan-slug>.notes.md`, next to the plan and its checkpoint. Use the
-  plan's slug, so `/plan`, `/build` and a resumed build all append to the same file. The path is
-  outside every project repo, so the file can't be committed by accident. With no plan (direct mode,
-  or a triage that sent work straight to `/build`), use a short slug for the task.
-- **Read it first if it exists.** The planning session may already have filed entries. Never
-  duplicate one; add to it instead. **Create it on the first note**, headed by one line naming the
-  feature.
-- **Each entry** gets a short title, then:
-  - **What** — the file, function or number.
-  - **Why it matters** — the failure it causes, and whether you saw it happen or found it by reading.
-    Say which (a defect found by reading is latent).
-  - **Fix** — the likely shape and the files it touches.
-  - **ROI** — High / Medium / Low (value ÷ effort). Add "needs a plan" if the fix would trigger one.
-
-  Write each entry so a later session can act on it cold, with no memory of this one.
-- **Not a substitute for the plan's Out of scope.** Out of scope holds things deliberately cut from
-  *this* feature. Notes hold everything else you happened to see.
-- **Subagents never write to the notes file.** Concurrent writers clobber each other. Subagents
-  report observations in their hand-back, and the orchestrator files them. Under `/orchestrate`, the
-  `/build` builder counts as the orchestrator for this rule. Only one builder runs at a time, so it
-  writes to the file; its workers never do.
-- **At the end, sort the entries by ROI** (High → Low). Give the user the path plus the top three
-  in one line each. If nothing was noted, say so in one line.
-
-> This section is duplicated verbatim in `/plan` and `/build`. Keep the two in sync.
-
-In `/plan` the notes file is the one other file you may write besides the plan itself. Planning reads
-more of the codebase than any other step, so it is where most notes start. `/build` reads the file
-before it begins and keeps appending, so the user gets one list per feature, not two.
+In `/plan` the notes file is the one other file you may write besides the plan itself. Planning
+reads more of the codebase than any other step, so it is where most notes start.
 
 ---
 
@@ -110,8 +83,7 @@ If it qualifies, don't write a plan file. Output only:
 > `/build <one-paragraph brief: exact files, exact change, verbatim strings/values, verify command>`
 > I can also just do it here if you'd rather not switch sessions — say the word and I'll drop the
 > read-only rule for this one change.
-> Side notes: `~/.claude/plans/<task-slug>.notes.md` (only if triage turned something up; pass the
-> same slug to `/build` so it appends there).
+> Side notes: IDs filed in `~/.claude/notes/<repo>.md` (only if triage turned something up).
 
 Two notes on that. The brief must be self-contained for the same reason subagent briefs are — the
 `/build` session starts empty. And the read-only rule exists so a planning session can't
@@ -121,6 +93,11 @@ not a default. Prefer the fresh Sonnet session; this session's context is expens
 > These criteria are duplicated verbatim in `/build` §Direct mode. Keep the two in sync.
 
 ### 1. Restate scope, and get confirmation
+
+**Check the repo's open notes first.** List open headings
+(`grep '^## N' ~/.claude/notes/<repo>.md | grep -E '· (open|needs plan)$'`) and read the entries
+whose `What:` names a file in scope. Offer those to the user as optional scope items. A plan that
+takes one names its ID in the Completion checklist (`closes N7 → Task 3`).
 
 List in bullets every distinct change you understand to be in scope. Where design decisions are open
 (defaults, UX direction, scope tradeoffs), use `AskUserQuestion` with concrete options — it surfaces
@@ -293,7 +270,7 @@ For a multi-session plan, end with: "Plan written to `<path>`. **Run `/orchestra
 high session.** It has **N sessions** (<count> Opus, <count> Sonnet), roughly **<estimate>** in all.
 Gated or deferred: <ids, or none>."
 
-Then one line for the side notes: their path and the top three by ROI, or "No side notes."
+Then one line for the side notes: the IDs you filed and the file, or "No side notes."
 
 Naming the session model in the closing line is the whole point of the tier decision — it's the last
 thing the user reads before opening the next session.
@@ -302,10 +279,9 @@ thing the user reads before opening the next session.
 
 ## Rules
 
-- No file edits except the plan file and its `.notes.md` in `~/.claude/plans/`. No state-changing
+- No file edits except the plan file in `~/.claude/plans/` and the repo's side-notes file. No state-changing
   commands against the repo.
-- Out-of-scope things you notice go into `~/.claude/plans/<plan-slug>.notes.md`. `/build` appends to
-  the same file. Note them; don't plan them. `Bash` is for read-only inspection and scratchpad arithmetic probes only.
+- Out-of-scope things you notice go into the repo's side-notes file (§Side notes). Note them; don't plan them. `Bash` is for read-only inspection and scratchpad arithmetic probes only.
 - Do not begin implementation; that is `/build`'s job.
 - **Triage before planning.** Work that fails no §0 criterion doesn't get a plan file.
 - **Pre-compute everything.** Exact strings verbatim, exact numbers with their inputs, exact
@@ -338,7 +314,7 @@ thing the user reads before opening the next session.
 > **§Tasks is the work contract** — read it before starting. Every value, string and expected number
 > here is pre-computed so subagents implement rather than derive. Tasks marked **[ORCHESTRATOR]** must
 > not be delegated; tasks marked **[OPUS]** additionally require an Opus orchestrator.
-> **Side notes:** `~/.claude/plans/<slug>.notes.md` — read it first, and append to it during the build.
+> **Side notes:** `~/.claude/notes/<repo>.md` (§Contract in the /notes skill).
 
 ## Execution  ← read before opening the /build session
 | | |
@@ -457,6 +433,7 @@ about six subagents, split it into sessions (§4c) instead.
 
 ## Completion checklist
 - [ ] Every actionable item, flat, cross-referenced to its task (`→ Task 3`).
+- [ ] Notes this plan closes: `closes N<k> → Task n` (set to `fixed #<PR>` after merge).
 
 Includes items whose only home is a Flags or Cleanups section — those are exactly the ones that get
 dropped. `/build` ticks this off before opening the PR.
@@ -476,7 +453,7 @@ level down.
 > `/build <plan> S<N>`. Each session's builder gets §Global contract plus its own S-section. Every
 > value, string and expected number is pre-computed. Tasks marked **[ORCHESTRATOR]** must not be
 > delegated; **[OPUS]** additionally needs an Opus builder.
-> **Side notes:** `~/.claude/plans/<slug>.notes.md`.
+> **Side notes:** `~/.claude/notes/<repo>.md` (§Contract in the /notes skill).
 
 ## Session index (build order)
 
